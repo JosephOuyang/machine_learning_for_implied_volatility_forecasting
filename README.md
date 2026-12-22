@@ -3,6 +3,8 @@
 *Carnegie Mellon University — Statistics & Machine Learning / Computational Finance*
 *Supervised by Professor Chad Schafer · Student Researchers: Joseph Ouyang & Caleb Ouyang*
 
+> **Start here:** [Project overview](PROJECT_OVERVIEW.md), the story of the project from Week 14 onward, with key results and links to code and figures.
+
 ---
 
 ## Table of Contents
