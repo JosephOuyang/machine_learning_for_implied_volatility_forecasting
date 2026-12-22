@@ -201,4 +201,4 @@ Each day is run separately: the new columns start again at zero every day, and e
 
 **Where this leaves us.** Within one day's fit, a feature that is the same for every option on that day can only shift the network's internal offsets (biases), which the network can already adjust on its own. That is why the new columns behave like extra flexibility rather than new information. A design that refits each day separately therefore cannot show whether the CNN features carry information; testing that needs a design that learns how the feature relates to IV *across* days.
 
-Code: `notebooks/11_…`, `notebooks/12_week25_warm_start_analysis.ipynb`, `notebooks/cluster_jobs/06_cnn_feature_ablation/`, `notebooks/cluster_jobs/07_warm_start/`.
+Code: `notebooks/11_…`, `notebooks/12_week25_zero_weight_addon_test.ipynb`, `notebooks/cluster_jobs/06_cnn_feature_ablation/`, `notebooks/cluster_jobs/07_zero_weight_addon_test/`.
