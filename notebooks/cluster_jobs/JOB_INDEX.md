@@ -40,13 +40,13 @@ First a dense network (Jobs 21–42), then a CNN (Jobs 43–60). Labels are the 
 | 23 | 21 | Same network, prices scaled to start at 1 ("init-1"), 400- and 2,000-day windows | Mean variance explained 17–19% | no |
 | 24 | 21 | Same network on raw prices starting at 100 ("init-100"), 400- and 2,000-day windows | 3–4%, near the floor: input scaling matters | no |
 | 25 | 21 | Encoded real S&P 100 history with the Jobs 23–24 networks | Features for Job 26 | no |
-| 26 | 21 | Forecasting test: HestonFeature plus those time-series features | See notebook 10 | no |
+| 26 | 21 | Forecasting test: HestonFeature plus those time-series features | Not analyzed in the notebooks | no |
 | 27 | 21 | Sliced 1,500- and 1,000-day windows from the 2,000-day set | Datasets | no |
 | 28 | 21 | Log returns as input instead of price levels | Best dense input: mean 26–31%, v0 up to 80% | no |
-| 29 | 21 | LSTM on log returns | See notebook 10 | no |
+| 29 | 21 | LSTM on log returns | Not analyzed in the notebooks | no |
 | 30 | 21 | **Canonical dataset**: about 3M LHS parameter sets, one 1,008-day path each, with 756/504/252-day prefixes; fixed the rounding problem | Used by every later CNN job | 05 |
 | 31–32 | 21 | Deeper dense network (init-100 / init-1) | No help | no |
-| 33–34 | 21 | Add squared returns as a channel | See notebook 10 | no |
+| 33–34 | 21 | Add squared returns as a channel | Up to 36% mean (init-1, 504 days); notebook 10, Cells 21.6–21.8 | no |
 | 35–36 | 21 | Deeper network with squared returns | No help | no |
 | 37–38 | 21 | Squared returns divided by dt (annualized daily variance) | Real, consistent gain (theta, v0) | 05 (Job 38) |
 | 39–42 | 21 | Deeper and very deep versions of 37–38 | No help | no |
@@ -60,8 +60,8 @@ First a dense network (Jobs 21–42), then a CNN (Jobs 43–60). Labels are the 
 | 53 | 22 | RV channels without trimming | About the same as Job 51 | no |
 | 54 | 23 | Encoded real S&P 100 history with Job 50's CNN: `cnn_z0` to `cnn_z5` per day | Feature file for the ablations | 05 |
 | 55 | 23 | Same with Job 51's CNN: `cnn_rv_z0` to `cnn_rv_z5` | Feature file for the ablations | 05 |
-| 59 | 24 | Kernel 21 (receptive field covers the full window) | See notebook 11 | no |
-| 60 | 24 | Kernel 21 with RV channels | See notebook 11 | no |
+| 59 | 24 | Kernel 21 (receptive field covers the full window) | Not analyzed in the notebooks | no |
+| 60 | 24 | Kernel 21 with RV channels | Not analyzed in the notebooks | no |
 
 ## Phase 6: do the CNN features help forecasting? (Weeks 23–24)
 
