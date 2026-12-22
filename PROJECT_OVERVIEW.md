@@ -6,7 +6,7 @@
 
 | Folder | What is in it |
 |---|---|
-| `notebooks/` | Colab notebooks by phase (`01_` to `12_`). From Week 17 on, training ran on CMU's Wright cluster, so the notebooks mostly load results and make figures. |
+| `notebooks/` | Colab notebooks by phase (`01_` to `13_`). From Week 17 on, training ran on CMU's Wright cluster, so the notebooks mostly load results and make figures. |
 | `notebooks/cluster_jobs/` | The cluster job scripts that matter, grouped by phase, with comments. `JOB_INDEX.md` lists all 70 jobs in one table. |
 | `figures/week_NN/` | Figures and tables produced each week. |
 | `reports/week_NN_summary.txt` | The weekly summaries written at the time. |
@@ -155,7 +155,7 @@ The actual-vs-predicted scatter plots show the same ranking visually (`figures/w
 
 **Deployment (Jobs 54 to 55).** For each real trading day, take the previous 1,008 days of S&P 100 closes, compute the channels, run the network, and keep the 6 bottleneck activations (`cnn_z0` to `cnn_z5`). They are the same for every option on that day.
 
-Code: `notebooks/10_…`, `notebooks/cluster_jobs/05_cnn_param_recovery/`. Figures: `figures/week_21/`, `figures/week_22/`.
+Code: `notebooks/10_week20_21_heston_autoencoder_and_cnn.ipynb`, `notebooks/11_week21_22_cnn_architecture_search.ipynb`, `notebooks/cluster_jobs/05_cnn_param_recovery/`. Figures: `figures/week_21/`, `figures/week_22/`.
 
 ## 8. Do the CNN features improve forecasts? (Weeks 23 to 25)
 
@@ -201,4 +201,4 @@ Each day is run separately: the new columns start again at zero every day, and e
 
 **Where this leaves us.** Within one day's fit, a feature that is the same for every option on that day can only shift the network's internal offsets (biases), which the network can already adjust on its own. That is why the new columns behave like extra flexibility rather than new information. A design that refits each day separately therefore cannot show whether the CNN features carry information; testing that needs a design that learns how the feature relates to IV *across* days.
 
-Code: `notebooks/11_…`, `notebooks/12_week25_zero_weight_addon_test.ipynb`, `notebooks/cluster_jobs/06_cnn_feature_ablation/`, `notebooks/cluster_jobs/07_zero_weight_addon_test/`.
+Code: `notebooks/12_week23_24_cnn_feature_ablations.ipynb`, `notebooks/13_week25_zero_weight_addon_test.ipynb`, `notebooks/cluster_jobs/06_cnn_feature_ablation/`, `notebooks/cluster_jobs/07_zero_weight_addon_test/`.
