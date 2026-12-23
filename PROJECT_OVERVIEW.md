@@ -2,14 +2,18 @@
 
 **Start here.** This page tells the story of the project from Week 14 onward in the order it happened: what question each phase asked, what we did, what we found, and where the code, figures and weekly summaries live. Each phase links to more detail; nothing below requires opening a notebook.
 
+Supervisor: Prof. Chad Schafer. Collaborators: Joseph Ouyang, Caleb Ouyang.
+
 **Repository layout**
 
 | Folder | What is in it |
 |---|---|
-| `notebooks/` | Colab notebooks by phase (`01_` to `13_`). From Week 17 on, training ran on CMU's Wright cluster, so the notebooks mostly load results and make figures. |
-| `notebooks/cluster_jobs/` | The cluster job scripts that matter, grouped by phase, with comments. `JOB_INDEX.md` lists all 70 jobs in one table. |
-| `figures/week_NN/` | Figures and tables produced each week. |
-| `reports/week_NN_summary.txt` | The weekly summaries written at the time. |
+| [`notebooks/`](notebooks/) | Colab notebooks by phase (`01_` to `13_`). From Week 17 on, training ran on CMU's Wright cluster, so the notebooks mostly load results and make figures. |
+| [`notebooks/cluster_jobs/`](notebooks/cluster_jobs/) | The cluster job scripts that matter, grouped by phase, with comments. [`JOB_INDEX.md`](notebooks/cluster_jobs/JOB_INDEX.md) lists all 70 jobs in one table. |
+| [`figures/`](figures/) | Figures and tables produced each week. |
+| [`reports/`](reports/) | The weekly summaries written at the time, one `week_NN_summary` file per week. |
+| [`shared/`](shared/) | Helper code the notebooks import (`setup.py`). |
+| [`sources/`](sources/) | Reference papers and source material. |
 
 All RMSE values are in percentage points of implied volatility (IV), averaged over trading days, as in Jiang et al. (2026) Tables 4 to 6. "IS" is in-sample and "OOS" is out-of-sample.
 
@@ -32,7 +36,7 @@ All RMSE values are in percentage points of implied volatility (IV), averaged ov
 
 This first replication ran locally with reduced settings (200 epochs, batch 64) to make it fast enough.
 
-Code: `notebooks/06_optionmetrics_sp100.ipynb`. Summaries: `reports/week_14_summary.txt`, `week_15_summary.txt`.
+Code: [`notebooks/06_optionmetrics_sp100.ipynb`](notebooks/06_optionmetrics_sp100.ipynb). Summaries: [`reports/week_14_summary.txt`](reports/week_14_summary.txt), [`week_15_summary.txt`](reports/week_15_summary.txt).
 
 ## 2. Heston IV as a feature, not a baseline (Week 16)
 
@@ -47,7 +51,7 @@ The feature framing lets the network learn any nonlinear way of combining Heston
 
 **Finding.** At the same-day horizon, HestonFeature lowered both IS and OOS error well below every other framework, and below Jiang's reported sequential results. This result is what prompted the full replication in the next phase.
 
-Code: `notebooks/07_heston_feature_extension.ipynb`. Summary: `reports/week_16_summary.txt`.
+Code: [`notebooks/07_heston_feature_extension.ipynb`](notebooks/07_heston_feature_extension.ipynb). Summary: [`reports/week_16_summary.txt`](reports/week_16_summary.txt).
 
 ## 3. The full replication battery on the cluster (Weeks 17 to 18)
 
@@ -82,7 +86,7 @@ One more detail that matters at the forecasting horizons: for the test day (t+1 
 
 That overfitting is what the next phase set out to fix.
 
-Code: `notebooks/08_week17_framework_comparison.ipynb`, `notebooks/cluster_jobs/01_jiang_battery/`. Figures: `figures/week_17/`, `figures/week_18/`.
+Code: [`notebooks/08_week17_framework_comparison.ipynb`](notebooks/08_week17_framework_comparison.ipynb), [`notebooks/cluster_jobs/01_jiang_battery/`](notebooks/cluster_jobs/01_jiang_battery/). Figures: [`figures/week_17/`](figures/week_17/), [`figures/week_18/`](figures/week_18/).
 
 ## 4. Overfitting study: dropout, a smaller network, a larger network (Weeks 18 to 19)
 
@@ -98,7 +102,7 @@ All at the five-day horizon.
 
 **Takeaways.** A small gap is not the goal in itself: heavy dropout shrinks it by hurting the in-sample fit, not by forecasting better. The larger network with light dropout gave the best forecasts, and **HestonFeature with (128, 64, 32, 16) and p = 0.02 (OOS 2.397) became the control for everything that follows.**
 
-Code: `notebooks/09_week18_19_dropout_and_complexity_analysis.ipynb`, `notebooks/cluster_jobs/02_overfitting_study/`. Figures: `figures/week_18/`, `figures/week_19/` (for example `w19_forest_is_oos_intervals_heston_family_five_day_ahead.png`).
+Code: [`notebooks/09_week18_19_dropout_and_complexity_analysis.ipynb`](notebooks/09_week18_19_dropout_and_complexity_analysis.ipynb), [`notebooks/cluster_jobs/02_overfitting_study/`](notebooks/cluster_jobs/02_overfitting_study/). Figures: [`figures/week_18/`](figures/week_18/), [`figures/week_19/`](figures/week_19/) (for example `w19_forest_is_oos_intervals_heston_family_five_day_ahead.png`).
 
 ## 5. The calibration problem (Weeks 19 to 20)
 
@@ -116,7 +120,7 @@ The literature on Heston calibration reports the same issues (non-uniqueness, fl
 
 **Decision.** Rather than make the optimizer better, find a way to describe each day's market with a small set of stable, learned features that do not require calibration. Prof. Schafer proposed learning such features from simulated Heston data. Route 1 (Section 6) is how we first interpreted that proposal; Route 2 (Section 7) is the approach he actually intended.
 
-Code: `notebooks/cluster_jobs/03_calibration_diagnostics/`.
+Code: [`notebooks/cluster_jobs/03_calibration_diagnostics/`](notebooks/cluster_jobs/03_calibration_diagnostics/).
 
 ## 6. Route 1, our first interpretation: an autoencoder on the option surface (Week 20)
 
@@ -130,7 +134,7 @@ Code: `notebooks/cluster_jobs/03_calibration_diagnostics/`.
 
 **Why we moved on.** When we discussed the results, it became clear that Prof. Schafer had meant something different: learn from the **history of the underlying price**, not from the option surface. The difference matters. A surface autoencoder describes *today's* volatility smile, which is close to what `sigma_heston` already gives the network. A price history carries information the IV model never sees: how volatile the market has been and how quickly that volatility reverts.
 
-Code: `notebooks/10_week20_21_heston_autoencoder_and_cnn.ipynb`, `notebooks/cluster_jobs/04_surface_autoencoder/`. Figures: `figures/week_20/`.
+Code: [`notebooks/10_week20_21_heston_autoencoder_and_cnn.ipynb`](notebooks/10_week20_21_heston_autoencoder_and_cnn.ipynb), [`notebooks/cluster_jobs/04_surface_autoencoder/`](notebooks/cluster_jobs/04_surface_autoencoder/). Figures: [`figures/week_20/`](figures/week_20/).
 
 ## 7. Route 2, the intended approach: a CNN that reads a price history (Weeks 21 to 22)
 
@@ -162,11 +166,11 @@ The floor is the standard deviation of a uniform distribution over the parameter
 
 **Which parameters can be learned.** For the deployed model (Job 50): v0 81.6%, xi 73.4%, theta 67.8%, rho 43.7%, and **kappa 22.2%**. v0 is easy at every window length (about 75 to 82%) and is the one parameter a longer window does not help, since it is the variance at the start of the path. kappa (mean-reversion speed) is always the hardest: under 10% with 252 or 504 days, 22% only with the full 1,008 days. It is hard to read from four years of prices, the same weak identification that troubled calibration.
 
-The actual-vs-predicted scatter plots show the same ranking visually (`figures/week_21/` and `figures/week_22/`, files `predvsactual_*.png` and `C_actual_vs_fitted_*.png`). For v0, xi and theta the points cluster around the 45-degree line. For kappa they form a wide, nearly flat band near the middle of the range (completely flat with short windows), which is what a network that has learned little about kappa looks like: it falls back on predicting close to the average.
+The actual-vs-predicted scatter plots show the same ranking visually ([`figures/week_21/`](figures/week_21/) and [`figures/week_22/`](figures/week_22/), files `predvsactual_*.png` and `C_actual_vs_fitted_*.png`). For v0, xi and theta the points cluster around the 45-degree line. For kappa they form a wide, nearly flat band near the middle of the range (completely flat with short windows), which is what a network that has learned little about kappa looks like: it falls back on predicting close to the average.
 
 **Deployment (Jobs 54 to 55).** For each real trading day, take the previous 1,008 days of S&P 100 closes, compute the channels, run the network, and keep the 6 bottleneck activations (`cnn_z0` to `cnn_z5`). They are the same for every option on that day.
 
-Code: `notebooks/10_week20_21_heston_autoencoder_and_cnn.ipynb`, `notebooks/11_week21_22_cnn_architecture_search.ipynb`, `notebooks/cluster_jobs/05_cnn_param_recovery/`. Figures: `figures/week_21/`, `figures/week_22/`.
+Code: [`notebooks/10_week20_21_heston_autoencoder_and_cnn.ipynb`](notebooks/10_week20_21_heston_autoencoder_and_cnn.ipynb), [`notebooks/11_week21_22_cnn_architecture_search.ipynb`](notebooks/11_week21_22_cnn_architecture_search.ipynb), [`notebooks/cluster_jobs/05_cnn_param_recovery/`](notebooks/cluster_jobs/05_cnn_param_recovery/). Figures: [`figures/week_21/`](figures/week_21/), [`figures/week_22/`](figures/week_22/).
 
 ## 8. Do the CNN features improve forecasts? (Weeks 23 to 25)
 
@@ -216,4 +220,4 @@ Each day is run separately: the new columns start again at zero every day, and e
 
 **Where this leaves us.** Within one day's fit, a feature that is the same for every option on that day can only shift the network's internal offsets (biases), which the network can already adjust on its own. That is why the new columns behave like extra flexibility rather than new information. A design that refits each day separately therefore cannot show whether the CNN features carry information; testing that needs a design that learns how the feature relates to IV *across* days.
 
-Code: `notebooks/12_week23_24_cnn_feature_ablations.ipynb`, `notebooks/13_week25_zero_weight_addon_test.ipynb`, `notebooks/cluster_jobs/06_cnn_feature_ablation/`, `notebooks/cluster_jobs/07_zero_weight_addon_test/`.
+Code: [`notebooks/12_week23_24_cnn_feature_ablations.ipynb`](notebooks/12_week23_24_cnn_feature_ablations.ipynb), [`notebooks/13_week25_zero_weight_addon_test.ipynb`](notebooks/13_week25_zero_weight_addon_test.ipynb), [`notebooks/cluster_jobs/06_cnn_feature_ablation/`](notebooks/cluster_jobs/06_cnn_feature_ablation/), [`notebooks/cluster_jobs/07_zero_weight_addon_test/`](notebooks/cluster_jobs/07_zero_weight_addon_test/).
