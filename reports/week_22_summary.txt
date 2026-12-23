@@ -1,0 +1,126 @@
+WEEK 22 SUMMARY — CNN Architecture Search, Part 2: Kernel Size, Window Length, Realized-Variance Channels
+
+================================================================
+MOTIVATION
+================================================================
+Week 21 established that a 1D CNN recovers rho better than any dense
+network, but every Week 21 CNN used kernel_size=3 (each convolution sees
+only 3 neighbouring days) and windows of at most 504 days. The three next
+steps from the Week 21 meeting were:
+  1. Vary kernel size (try larger): size 3 is close to a single observation.
+  2. Revisit pooling (done in Week 21: avg+max pooling with more layers, v2,
+     was worse; average pooling kept).
+  3. Add short- and long-term realized-variance channels (RV5, RV60) to
+     expose volatility bursts and mean reversion.
+Week 22 tested 1 and 3, and also window length, since the Job 30 dataset
+provides 252-, 504- and 1,008-day windows of the same simulated paths.
+
+================================================================
+SETUP (same for every job unless noted)
+================================================================
+Task:     simulated Heston price path -> the 5 parameters that generated it
+          (kappa, theta, xi, rho, v0). Data: Job 30 (about 3M Latin Hypercube
+          parameter sets, one 1,008-day path each; shorter windows are
+          prefixes of the same paths).
+Inputs:   2 channels: price scaled to start at 1, and r_t^2/dt (squared log
+          return divided by dt = 1/252, an annualized daily variance).
+Network:  6 dilated conv layers (dilation 1, 2, 4, ..., 32), average pooling,
+          6-node bottleneck, dense head -> 5 parameters.
+Metric:   variance explained per parameter = 1 - (test RMSE / floor)^2, where
+          floor = (upper - lower) / sqrt(12) is the error of always guessing
+          the middle of the sampling range. 0% = learned nothing.
+"Window length" below = number of days of price history the CNN reads.
+
+================================================================
+1. KERNEL SIZE: 3 vs 9 vs 15 (Jobs 44, 48, 49; Cells 22.1-22.4)
+================================================================
+Mean variance explained:
+              kernel 3   kernel 9   kernel 15
+  252 days     30.8%      32.1%      33.1%
+  504 days     39.7%      41.8%      45.2%
+A wider kernel helps at both windows, and more at 504 days (+5.5 pp, 3 -> 15)
+than at 252 days (+2.3 pp). The gain is mostly xi (504 days: 38.0% -> 50.9%)
+and v0; kappa barely moves (9.2% -> 10.6% at 504 days).
+
+================================================================
+2. WINDOW LENGTH: 252 vs 504 vs 1,008 days (Jobs 47, 50; Cells 22.5-22.7)
+================================================================
+Mean variance explained:
+  best at 252 days (kernel 15, Job 49)    33.1%
+  best at 504 days (kernel 15, Job 49)    45.2%
+  1,008 days, kernel 3  (Job 47)          52.3%
+  1,008 days, kernel 9  (Job 50)          56.3%
+  1,008 days, kernel 15 (Job 50)          57.7%   <- best of every design tested
+
+Direct window effect (best 1,008-day vs best 504-day model), per parameter:
+  kappa +11.5   theta +12.7   xi +22.4   rho +17.0   v0 -1.1  (pp)
+Window length is the strongest lever found so far. The one parameter that
+does not benefit is v0, the variance at the START of the path, which a longer
+path does not reveal any better. The others describe how variance behaves
+over time (its long-run level, how fast it reverts, how much it fluctuates,
+how it moves with price), and a longer path shows more of that behaviour.
+
+================================================================
+KEY FINDING (1 + 2): BOTH LEVERS HELP, AND THEY COMPOUND
+================================================================
+Widening the kernel and lengthening the window both improve recovery, and
+the kernel helps at every window length (at 1,008 days, kernel 3 -> 15 adds
++5.4 pp). With kernel 15, one output position sees 883 of the 1,007 days.
+
+Per-parameter result for the best model (Job 50, kernel 15, 1,008 days):
+  v0 81.6%   xi 73.4%   theta 67.8%   rho 43.7%   kappa 22.2%
+kappa (mean-reversion speed) remains the hardest parameter, but a long
+window lifts it from under 10% (252/504 days) to 22%. The predicted-vs-
+actual plots show the same ordering: v0, xi and theta cluster around the
+45-degree line, while kappa stays a wide, nearly flat band.
+
+================================================================
+3. REALIZED-VARIANCE CHANNELS (Jobs 51, 52; Cells 22.8-22.10)
+================================================================
+Job 51 adds 3 channels to Job 50's 2: RV5 and RV60 (5- and 60-day rolling
+means of r_t^2/dt) and the daily change in their gap (RV5 - RV60). To make
+RV60 a true 60-day average everywhere, the first 59 days are trimmed
+(948-day window). Job 52 = Job 50's 2 channels on the same 948-day window,
+which separates the trim's cost from the RV channels' value.
+
+Mean variance explained:  Job 50 57.7%   Job 51 56.6%   Job 52 48.7%
+  Trim cost alone        (Job 52 - Job 50):  -9.0 pp  (v0 -23.5)
+  RV channels alone      (Job 51 - Job 52):  +7.9 pp  (v0 +24.4, theta +5.7,
+                                                       xi +5.9, kappa +3.9)
+  Net                    (Job 51 - Job 50):  -1.1 pp
+The RV channels carry real information on their own, but the trim needed to
+compute them costs about as much, mostly through v0 (defined at day 1, which
+the trim removes). rho does not benefit, as expected: rho is a same-day
+relationship between price and variance moves, which smoothing does not help.
+
+================================================================
+4. TRIMMED vs UNTRIMMED RV CHANNELS (Jobs 51, 53; Cells 22.11-22.13)
+================================================================
+Job 53 restores the full 1,007 days and lets the RV channels use an expanding
+window for their first 59 days (Prof. Schafer's suggestion).
+  Job 51 56.6%   Job 53 56.3%   (v0 -3.3, rho +1.6)
+Restoring the full length does not recover the difference.
+
+================================================================
+DECISION
+================================================================
+Deploy Job 50 (2 channels, kernel 15, 1,008 days): the best performer and the
+simplest to apply to real data. Keep Job 51 (RV channels) as a second
+candidate, since its bottleneck may still be more useful for forecasting
+even though its parameter recovery is slightly lower.
+
+================================================================
+ARTIFACTS
+================================================================
+- figures/curves_kernel3_9_15.png, predvsactual_kernel_*.png
+- figures/curves_window_context_w1008_kernel.png, predvsactual_window_context_*.png
+- figures/curves_rv_features_50_51_52.png, predvsactual_rv_features_*.png
+- figures/curves_trim_vs_full_51_53.png, predvsactual_trim_vs_full_*.png
+- Analysis: notebooks/11_week21_22_cnn_architecture_search.ipynb
+- Job code: notebooks/cluster_jobs/05_cnn_param_recovery/ (Jobs 50, 51);
+  all jobs listed in notebooks/cluster_jobs/JOB_INDEX.md
+
+Next step:
+Week 23 — apply Job 50's and Job 51's CNNs to real S&P 100 price history
+(Jobs 54-55), take the 6-node bottleneck as daily features, and test whether
+adding them to HestonFeature improves five-day-ahead IV forecasts (Job 56).
