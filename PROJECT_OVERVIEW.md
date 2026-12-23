@@ -160,9 +160,9 @@ The floor is the standard deviation of a uniform distribution over the parameter
 
 **Winner: Job 50.** 1,008-day window, 2 channels, kernel 15, mean variance explained 57.7%. Job 51 (with realized-variance channels, 56.6%) is kept as a second candidate.
 
-**Which parameters can be learned.** In every setting, v0 is easiest (about 75 to 80% at 504 days), theta next (about 50%), xi moderate, rho only with the CNN, and **kappa barely at all (under 10%)**. Mean-reversion speed is hard to read from four years of prices, the same weak identification that troubled calibration.
+**Which parameters can be learned.** For the deployed model (Job 50): v0 81.6%, xi 73.4%, theta 67.8%, rho 43.7%, and **kappa 22.2%**. v0 is easy at every window length (about 75 to 82%) and is the one parameter a longer window does not help, since it is the variance at the start of the path. kappa (mean-reversion speed) is always the hardest: under 10% with 252 or 504 days, 22% only with the full 1,008 days. It is hard to read from four years of prices, the same weak identification that troubled calibration.
 
-The actual-vs-predicted scatter plots show the same ranking visually (`figures/week_21/`, files `predvsactual_*.png` and `C_actual_vs_fitted_*.png`). For v0 and theta the points cluster tightly around the 45-degree line. For kappa they form a flat band at the middle of the range whatever the true value, which is what a network that has learned nothing about kappa looks like: it falls back on predicting the average.
+The actual-vs-predicted scatter plots show the same ranking visually (`figures/week_21/` and `figures/week_22/`, files `predvsactual_*.png` and `C_actual_vs_fitted_*.png`). For v0, xi and theta the points cluster around the 45-degree line. For kappa they form a wide, nearly flat band near the middle of the range (completely flat with short windows), which is what a network that has learned little about kappa looks like: it falls back on predicting close to the average.
 
 **Deployment (Jobs 54 to 55).** For each real trading day, take the previous 1,008 days of S&P 100 closes, compute the channels, run the network, and keep the 6 bottleneck activations (`cnn_z0` to `cnn_z5`). They are the same for every option on that day.
 
@@ -182,10 +182,14 @@ Better in-sample, worse out-of-sample: the features made overfitting worse. The 
 
 **Placebo (Job 57).** Six columns of random numbers, constant within each day, in otherwise identical training: OOS 4.11, far worse than the real features. So the network does use the CNN features differently from noise; the training setup is what overfits.
 
+*Why the placebo should not have hurt, and why it did (understood later, in Week 25).* Columns of pure noise carry no signal, so the network has no reason to put weight on them: the in-sample fit should be about the same as the control's, and so should the out-of-sample error. Instead the out-of-sample error was far worse. The Week 25 tests point to two likely reasons:
+- **Mini-batch training noise.** Random mini-batches and dropout push weight onto the new columns even when that does not help the fit. Even after tuning, the placebo's out-of-sample RMSE was still 0.67 worse than the control's with mini-batch training (Week 24), and extra mini-batch training made it worse again (Job 66). With full-batch steps and dropout off (Jobs 67 to 69), its out-of-sample RMSE was only 0.008 to 0.13 worse than that of the control trained the same way.
+- **Day t versus day t+5 values.** The network is fitted with day t's random values but tested on day t+5's, which are new draws, so any weight it does put on them adds noise to the forecast. Job 70 tests this directly.
+
 **Tuning (Jobs 58 to 65, per Prof. Schafer).** Simplify the forecasting network until the control and placebo behave, then retest.
-- 50 epochs per day generally beat 800.
+- 50 epochs per day beat 800 (control OOS 2.195 vs 2.404 at p = 0.02), and the network was most robust to useless inputs at (128, 64, 32, 16) with light dropout; smaller networks were hurt more by the placebo.
 - The **placebo penalty** (placebo OOS minus control OOS) became the selection metric, since a small IS to OOS gap can come from underfitting.
-- The CNN beat the control in one configuration ((128, 64, 32, 16), p = 0.1, by about 0.12 to 0.15), but **over 6 seeds this did not replicate**: the seed-to-seed spread is about 0.30, so a 0.1 effect would need about 70 seeds to detect.
+- The CNN beat the control in only one of six tuned configurations ((128, 64, 32, 16), p = 0.1, by 0.12), and **over 6 seeds this did not replicate**: the average difference was -0.06 (95% interval -0.37 to +0.26). At that setting the seed-to-seed spread is about 0.30, so a 0.1 effect would need about 70 seeds to detect. At (16, 8), p = 0.02 the spread is only 0.08, and there the CNN was reliably *worse* than the control (+0.33, in all 6 seeds).
 
 ### The zero-weight add-on test (Jobs 66 to 70, Prof. Schafer's proposal)
 
