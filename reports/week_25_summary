@@ -1,0 +1,152 @@
+WEEK 25 SUMMARY — The Zero-Weight Add-On Test (Jobs 66-69; Job 70 pending)
+
+================================================================
+MOTIVATION (Professor Schafer)
+================================================================
+Week 24: even at tuned settings, adding the CNN features never beat the
+control in a way that survived other seeds. But every arm in those runs was
+trained from scratch, so a comparison mixes two things: whether the new
+columns carry information, and whether a different starting point or
+training path happened to help. Direction: make the comparison as clean as
+possible.
+  - Start each day from the control's own fitted network for that day.
+  - Add the new input columns with their first-layer weights set to exactly
+    zero, so at the start the network gives exactly the control's forecasts.
+  - Train further and see whether the network learns to use the columns.
+If the columns carry information, training should move their weights away
+from zero and improve out-of-sample error relative to the control.
+
+All runs: HestonFeature, sequential, five days ahead, 1,915 shared days
+(2016-01-04 to 2023-08-24), seed 42.
+
+The arms:
+  Control              moneyness, maturity, sigma_heston (50 epochs per day,
+                       the Week 24 setup); its final weights for every day
+                       are the starting point for all other arms
+  Control, continued   the same network trained further with no new columns
+                       (added from Job 67 on; isolates the effect of
+                       training longer)
+  Placebo              + 6 random N(0,1) columns, one draw per trading day
+  + CNN                + the 6 CNN Heston-parameter features (cnn_z)
+  + CNN+RV             + the CNN features from the price-and-RV network
+
+Check: at +0 extra training, every arm's OOS equals the control's exactly
+(difference 0.0000 in all configurations), so the zero-weight start works
+as intended.
+
+================================================================
+1. ROUND 1: SAME TRAINING AS THE CONTROL (Job 66; Cell 25.1)
+================================================================
+Extra training used the control's own settings (mini-batches, dropout on)
+for +25, +50 and +100 extra epochs. OOS minus control (negative = better):
+  configuration              arm        +25     +50    +100
+  (16,8), p = 0.02           Placebo   +0.18   +0.26   +0.41
+                             + CNN     +0.09   +0.10   +0.12
+                             + CNN+RV  +0.06   +0.06   +0.08
+  (128,64,32,16), p = 0.02   Placebo   +0.25   +0.29   +0.35
+                             + CNN     +0.11   +0.12   +0.15
+                             + CNN+RV  +0.09   +0.10   +0.14
+  (128,64,32,16), p = 0.1    Placebo   +0.22   +0.23   +0.26
+                             + CNN     +0.18   +0.19   +0.18
+                             + CNN+RV  +0.12   +0.12   +0.12
+- Every arm got worse than the control, at every length of extra training,
+  and the in-sample error also went UP (for example 1.055 to 1.18 for + CNN
+  at (128, 64, 32, 16), p = 0.02).
+- The CNN arms are worse than the control but better than the placebo
+  (by 0.03 to 0.34).
+- Problem: Job 66 had no "control, continued" arm, and the in-sample error
+  rising means the extra mini-batch training was itself unstable (it moved
+  the network away from a good fit). So Round 1 cannot separate the effect
+  of the new columns from the effect of the extra training.
+
+================================================================
+2. ROUND 2: STABLE EXTRA TRAINING (Jobs 67-69; Cells 25.2-25.3)
+================================================================
+Changes: the extra stage uses full-batch steps (the whole day's sample per
+step), dropout off and a small learning rate (1e-4), and the "control,
+continued" arm was added. Job 67: two configurations, up to 2,000 steps.
+Jobs 68-69 (same code): seven configurations, +25 to +500 steps.
+(The (16, 8) numbers at +500 are identical in Jobs 67 and 69, as expected.)
+
+The key comparison is each arm minus "control, continued" at the SAME
+step: it asks whether the new columns help beyond simply training longer.
+
+At +500 steps, OOS (control at +0 -> control, continued) and each arm's OOS
+minus control, continued:
+  configuration           control -> continued   Placebo   + CNN   + CNN+RV
+  (16,8),         p=0.02     2.123 -> 2.099       +0.016   -0.001   -0.001
+  (64,32,16),     p=0.1      3.013 -> 2.082       +0.097   +0.009   +0.010
+  (128,64,32,16), p=0.02     2.195 -> 2.117       +0.015   +0.002   +0.002
+  (128,64,32,16), p=0.05     2.511 -> 2.080       +0.034   -0.004   -0.005
+  (128,64,32,16), p=0.1      2.980 -> 2.133       +0.069   +0.015   +0.016
+  (256,128,64,32),p=0.02     2.112 -> 2.040       +0.008   -0.001   -0.002
+  (256,128,64,32),p=0.1      2.597 -> 2.046       +0.130   -0.013   -0.011
+
+Longer runs (Job 67, +250 to +2,000 steps): + CNN stays within 0.003 of
+control, continued at every checkpoint; the placebo's penalty grows
+steadily (from +0.014 to +0.042 for (16, 8), and from +0.014 to +0.024 for
+(128, 64, 32, 16)).
+
+- The CNN columns do nothing: the CNN arms are within about +/-0.015 of
+  control, continued in every configuration and at every checkpoint. The
+  network does not learn to use them. (These differences are also far
+  smaller than the seed-to-seed spread of 0.08 to 0.30 found in Week 24.)
+- The placebo columns hurt: up to +0.13 worse than control, continued, and
+  the penalty grows the longer training runs.
+- In-sample error is the same for all arms at the same step (within about
+  0.003, except 0.015 at (256, ...), p = 0.1), so none of the new columns
+  improves the fit on the training day either.
+
+================================================================
+3. SIDE FINDING: A SHORT POLISH IMPROVES EVERY CONTROL
+================================================================
+The stable extra stage on its own (control, continued) improved every
+configuration's OOS, and they all converge to about 2.04-2.13 at +500
+steps, whatever they started from. The heavy-dropout networks gain most
+(for example (64, 32, 16), p = 0.1: 3.013 -> 2.082), because the extra
+stage turns dropout off. The best is (256, 128, 64, 32): 2.040 at p = 0.02
+and 2.046 at p = 0.1. Training much longer slowly gives some of the gain
+back (Job 67, (128, 64, 32, 16), p = 0.02: 2.110 at +250, 2.156 at
++2,000).
+
+================================================================
+INTERPRETATION
+================================================================
+Given the chance to use the CNN features starting from the control's own
+network, the network ignores them: they neither help nor hurt beyond what
+extra training alone does. This is the cleanest evidence so far that the
+features add no forecasting information beyond sigma_heston, moneyness and
+maturity.
+
+Why the placebo hurts while the CNN features are harmless: the model is
+trained on day t's inputs and tested on day t+5's. The placebo's columns
+are drawn fresh every day, so the values on the test day are unrelated to
+the ones the network was fitted on, and any weight it put on them adds
+noise to the forecast. The CNN features are built from long windows of past
+prices, so they change slowly from day to day and look almost the same on
+the test day. That means the "CNN beats placebo" result from Weeks 23-24
+may reflect how slowly the CNN features change, not information in them.
+
+Caveat: one seed (42).
+
+================================================================
+ARTIFACTS
+================================================================
+- figures/job66_dumbbell.png                                     (25.1)
+- figures/job67_dumbbell_steps.png                               (25.2)
+- figures/job6869_dumbbell_h{16-8, 64-32-16, 128-64-32-16,
+  256-128-64-32}_do{0.02, 0.05, 0.1}.png, one per configuration  (25.3)
+- Analysis: notebooks/13_week25_zero_weight_addon_test.ipynb
+- Job code: notebooks/cluster_jobs/07_zero_weight_addon_test/ (Jobs 66-70)
+
+Next step:
+Job 70 (in progress) — the fixed-placebo check. It reruns the placebo and
+CNN arms of Jobs 68-69 with identical training and adds two measurements
+at every checkpoint:
+  - OOS when the day t+5 rows are given day t's values in the new columns,
+    which removes the change between training day and test day
+  - the size of the first-layer weights on the 6 new columns
+Prediction: with fixed values, the placebo's OOS falls to about that of
+control, continued, and the CNN arm barely changes. If so, the persistence
+explanation above is confirmed, and the earlier "CNN beats placebo" gap is
+not evidence of information in the features.
