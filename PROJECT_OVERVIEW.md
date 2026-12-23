@@ -51,7 +51,7 @@ Code: `notebooks/07_heston_feature_extension.ipynb`. Summary: `reports/week_16_s
 
 ## 3. The full replication battery on the cluster (Weeks 17 to 18)
 
-After the Week 16 result we moved to the Wright cluster and reran all 18 framework-horizon combinations (6 frameworks by 3 horizons), first at the reduced settings and then at the paper's settings (800 epochs, batch 32). The table below uses the paper's settings.
+After the Week 16 result we moved to the Wright cluster and reran all 18 framework-horizon combinations (6 frameworks by 3 horizons): first in Week 17 at the reduced settings (200 epochs, batch 64; Cell 17.1), then in Week 18 at the paper's settings (800 epochs, batch 32). The table below uses the paper's settings.
 
 | Framework | Same-day IS / OOS | 1-day IS / OOS | 5-day IS / OOS |
 |---|---|---|---|
@@ -64,6 +64,17 @@ After the Week 16 result we moved to the Wright cluster and reran all 18 framewo
 **What this shows.**
 - Same-day: HestonFeature is the clear winner on both IS and OOS.
 - One and five days ahead: HestonFeature still has by far the lowest IS error, but Heston+NN has lower OOS error. At five days HestonFeature's OOS error is about 3.8 times its IS error, the largest gap of any framework. The extra flexibility that wins same-day overfits at forecasting horizons.
+
+**Training longer made HestonFeature worse out of sample.** Comparing the two Wright runs:
+
+| | 200 epochs, batch 64 (Week 17) | 800 epochs, batch 32 (Week 18) |
+|---|---|---|
+| HestonFeature, 1-day: IS / OOS | 0.779 / **1.640** | 0.682 / 1.910 |
+| Heston+NN Seq, 1-day: IS / OOS | 1.361 / 1.753 | 1.313 / **1.763** |
+| HestonFeature, 5-day: IS / OOS | 0.736 / 2.300 | 0.682 / 2.585 |
+| Heston+NN Seq, 5-day: IS / OOS | 1.355 / **1.976** | 1.313 / **2.031** |
+
+At the reduced settings HestonFeature also beat Heston+NN one day ahead (1.640 vs 1.753); at the paper's settings it did not. Going from 200 to 800 epochs lowered HestonFeature's IS error and raised its OOS error at both horizons, while Heston+NN barely moved. This was the first sign that HestonFeature overfits with more training; Job 58 later confirmed it directly (100 to 200 epochs per day beat 800). So when Week 17 numbers are quoted (for example HestonFeature's five-day OOS of 2.300), they come from the shorter training run.
 
 **How to read the comparison.** The frameworks train on different targets. BS+NN and Heston+NN (both modes) learn the *residual* (market IV minus the model's IV), while Pure NN and HestonFeature learn *market IV itself*. Every RMSE above is still measured on market IV: for the residual frameworks the model's IV is added back to the network's output before the error is computed. So the numbers are directly comparable; what differs is how much of the answer each network has to learn on its own.
 
