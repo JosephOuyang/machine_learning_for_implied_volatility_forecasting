@@ -1,0 +1,19 @@
+framework,feature,group,l2_norm_raw,feature_std,l2_norm_scale_corrected
++ CNN features (Job 50),moneyness,core (moneyness/tau/sigma_heston),25.432894,0.1685425221758338,4.286524
++ CNN features (Job 50),tau,core (moneyness/tau/sigma_heston),39.306725,0.6923025259848329,27.212145
++ CNN features (Job 50),sigma_heston,core (moneyness/tau/sigma_heston),51.907833,0.08402173921815412,4.3613863
++ CNN features (Job 50),cnn_z0,compressed (CNN),3.4674954,0.2330131520162345,0.8079721
++ CNN features (Job 50),cnn_z1,compressed (CNN),3.194654,0.18327184679693728,0.5854901
++ CNN features (Job 50),cnn_z2,compressed (CNN),3.171835,0.6235125564802199,1.9776789
++ CNN features (Job 50),cnn_z3,compressed (CNN),3.2462294,1.2169742677010325,3.9505777
++ CNN features (Job 50),cnn_z4,compressed (CNN),2.7577877,0.9205074308170424,2.538564
++ CNN features (Job 50),cnn_z5,compressed (CNN),3.4690547,1.4684623276228441,5.0941763
++ CNN+RV features (Job 51),moneyness,core (moneyness/tau/sigma_heston),22.54647,0.1685425221758338,3.800039
++ CNN+RV features (Job 51),tau,core (moneyness/tau/sigma_heston),53.815693,0.6923025259848329,37.25674
++ CNN+RV features (Job 51),sigma_heston,core (moneyness/tau/sigma_heston),32.070347,0.08402173921815412,2.6946063
++ CNN+RV features (Job 51),cnn_rv_z0,compressed (CNN),3.245121,0.35785030635831805,1.1612675
++ CNN+RV features (Job 51),cnn_rv_z1,compressed (CNN),3.157267,0.2031847105525118,0.6415084
++ CNN+RV features (Job 51),cnn_rv_z2,compressed (CNN),2.9212158,0.3552874790110666,1.0378715
++ CNN+RV features (Job 51),cnn_rv_z3,compressed (CNN),3.315559,0.779088333386173,2.5831132
++ CNN+RV features (Job 51),cnn_rv_z4,compressed (CNN),3.0891187,0.38442023624959654,1.1875198
++ CNN+RV features (Job 51),cnn_rv_z5,compressed (CNN),3.031107,1.2527339833850022,3.7971706

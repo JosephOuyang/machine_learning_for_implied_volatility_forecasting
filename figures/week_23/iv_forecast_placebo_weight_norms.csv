@@ -1,0 +1,10 @@
+framework,feature,group,l2_norm_raw,feature_std,l2_norm_scale_corrected
+"+ Placebo (random noise, Job 57)",moneyness,core (moneyness/tau/sigma_heston),17.283548,0.1685425221758338,2.9130127
+"+ Placebo (random noise, Job 57)",tau,core (moneyness/tau/sigma_heston),50.30919,0.6923025259848329,34.829178
+"+ Placebo (random noise, Job 57)",sigma_heston,core (moneyness/tau/sigma_heston),45.46443,0.08402173921815412,3.8200006
+"+ Placebo (random noise, Job 57)",rand_z0,placebo (random noise),2.1173768,0.9832100094503876,2.0818262
+"+ Placebo (random noise, Job 57)",rand_z1,placebo (random noise),1.7806586,1.0341151934027024,1.8414061
+"+ Placebo (random noise, Job 57)",rand_z2,placebo (random noise),1.7260228,0.9891151438732759,1.7072353
+"+ Placebo (random noise, Job 57)",rand_z3,placebo (random noise),1.2623595,1.0088183731565041,1.2734915
+"+ Placebo (random noise, Job 57)",rand_z4,placebo (random noise),1.0579257,0.9929968834605156,1.050517
+"+ Placebo (random noise, Job 57)",rand_z5,placebo (random noise),1.4822528,1.0302313095568545,1.5270634
